@@ -236,33 +236,19 @@
   // ------------------------------------------------------------------------
   // 3. LOCAL STORAGE & SAVE DATA
   // ------------------------------------------------------------------------
-  function createDefaultSave() {
-    const levels = {};
-    for (let i = 1; i <= 5; i++) {
-      levels[i] = {
-        completed: false,
-        stars: 0,
-        bestScore: 0,
-        bestAccuracy: 0,
-        bestCombo: 0
-      };
-    }
-    return {
-      unlockedLevel: 1,
-      levels,
-      career: {
-        highestScore: 0,
-        bestAccuracy: 0,
-        bestCombo: 0,
-        totalTargetsHit: 0
-      },
-      settings: {
-        sound: true,
-        music: true,
-        particles: true
-      }
-    };
-  }
+  const {
+    clamp,
+    normalizeAngle,
+    pointToSegmentDist,
+    stepVelocity,
+    getWindTier,
+    isAngleInShieldArc,
+    computeAccuracy,
+    computeHitPoints,
+    calculateStars,
+    createDefaultSave,
+    mergeSaveData
+  } = window.GameLogic;
 
   function loadSaveData() {
     const fallback = createDefaultSave();
@@ -270,39 +256,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return fallback;
-
-      const merged = createDefaultSave();
-      merged.unlockedLevel = Math.max(1, Math.min(5, Number(parsed.unlockedLevel) || 1));
-      if (parsed.levels) {
-        for (let i = 1; i <= 5; i++) {
-          if (parsed.levels[i]) {
-            merged.levels[i] = {
-              completed: Boolean(parsed.levels[i].completed),
-              stars: Math.max(0, Math.min(3, Number(parsed.levels[i].stars) || 0)),
-              bestScore: Math.max(0, Number(parsed.levels[i].bestScore) || 0),
-              bestAccuracy: Math.max(0, Math.min(100, Number(parsed.levels[i].bestAccuracy) || 0)),
-              bestCombo: Math.max(0, Number(parsed.levels[i].bestCombo) || 0)
-            };
-          }
-        }
-      }
-      if (parsed.career) {
-        merged.career = {
-          highestScore: Math.max(0, Number(parsed.career.highestScore) || 0),
-          bestAccuracy: Math.max(0, Math.min(100, Number(parsed.career.bestAccuracy) || 0)),
-          bestCombo: Math.max(0, Number(parsed.career.bestCombo) || 0),
-          totalTargetsHit: Math.max(0, Number(parsed.career.totalTargetsHit) || 0)
-        };
-      }
-      if (parsed.settings) {
-        merged.settings = {
-          sound: parsed.settings.sound !== false,
-          music: parsed.settings.music !== false,
-          particles: parsed.settings.particles !== false
-        };
-      }
-      return merged;
+      return mergeSaveData(parsed);
     } catch (_) {
       return fallback;
     }
@@ -639,10 +593,6 @@
       x: ((clientX - rect.left) / rect.width) * ARENA_W,
       y: ((clientY - rect.top) / rect.height) * ARENA_H
     };
-  }
-
-  function clamp(val, min, max) {
-    return Math.max(min, Math.min(max, val));
   }
 
   /** Draws a rounded rectangle path with fallback for browsers lacking ctx.roundRect. */
@@ -1396,37 +1346,10 @@
   // ------------------------------------------------------------------------
   // 11. PHYSICS, COLLISIONS & GAME LOOP UPDATE
   // ------------------------------------------------------------------------
-  function pointToSegmentDist(px, py, ax, ay, bx, by) {
-    const abx = bx - ax;
-    const aby = by - ay;
-    const abLenSq = abx * abx + aby * aby;
-    if (abLenSq === 0) {
-      return { dist: Math.hypot(px - ax, py - ay), nx: 0, ny: -1, cx: ax, cy: ay };
-    }
-    const t = clamp(((px - ax) * abx + (py - ay) * aby) / abLenSq, 0, 1);
-    const cx = ax + t * abx;
-    const cy = ay + t * aby;
-    const dx = px - cx;
-    const dy = py - cy;
-    const dist = Math.hypot(dx, dy);
-    const nx = dist > 0.0001 ? dx / dist : 0;
-    const ny = dist > 0.0001 ? dy / dist : -1;
-    return { dist, nx, ny, cx, cy };
-  }
-
-  function normalizeAngle(a) {
-    while (a > Math.PI) a -= Math.PI * 2;
-    while (a < -Math.PI) a += Math.PI * 2;
-    return a;
-  }
-
   function isInsideRotatingShield(target, fx, fy) {
     if (target.type !== 'rotating') return false;
     const angle = Math.atan2(fy - target.y, fx - target.x);
-    const rel = normalizeAngle(angle - target.rotation);
-    // Two 76-degree armored arcs opposite each other (at 0 and PI)
-    const halfArc = 0.66;
-    return Math.abs(rel) < halfArc || Math.abs(normalizeAngle(rel - Math.PI)) < halfArc;
+    return isAngleInShieldArc(angle, target.rotation, 0.66);
   }
 
   function updateTargets(dt) {
@@ -1483,10 +1406,8 @@
     game.combo++;
     if (game.combo > game.bestCombo) game.bestCombo = game.combo;
 
-    const multiplier = Math.min(5, game.combo);
     const basePts = TARGET_SCORES[target.type] || 100;
-    const perfectBonus = isPerfect ? 100 : 0;
-    const totalAdded = basePts * multiplier + perfectBonus;
+    const totalAdded = computeHitPoints(basePts, game.combo, isPerfect);
     game.score += totalAdded;
 
     game.crowdExcitement = 1.0;
@@ -1595,9 +1516,9 @@
     }
 
     // Apply wind, air friction, and gravity
-    const dragFactor = Math.exp(-PHYSICS.airDrag * dt);
-    f.vx = (f.vx + game.wind * dt) * dragFactor;
-    f.vy = (f.vy + PHYSICS.gravity * dt) * dragFactor;
+    const nextVel = stepVelocity(f.vx, f.vy, game.wind, PHYSICS.gravity, PHYSICS.airDrag, dt);
+    f.vx = nextVel.vx;
+    f.vy = nextVel.vy;
 
     const totalDx = f.vx * dt;
     const totalDy = f.vy * dt;
@@ -1711,9 +1632,7 @@
 
   function evaluatePostThrowState() {
     const cfg = LEVELS[game.currentLevelIndex];
-    const accuracy = game.throwsUsed > 0
-      ? Math.round((game.successfulHits / game.throwsUsed) * 100)
-      : 100;
+    const accuracy = computeAccuracy(game.successfulHits, game.throwsUsed, 100);
 
     if (game.targetsHit >= game.targetGoal) {
       if (cfg.minAccuracy > 0 && accuracy < cfg.minAccuracy) {
@@ -1744,27 +1663,9 @@
     }
   }
 
-  function calculateStars(accuracy, timeLeft, timeTotal, bestCombo) {
-    let pts = 0;
-    if (accuracy >= 85) pts += 2;
-    else if (accuracy >= 65) pts += 1;
-
-    if (timeLeft / timeTotal >= 0.35) pts += 1.5;
-    else if (timeLeft / timeTotal >= 0.18) pts += 0.5;
-
-    if (bestCombo >= 5) pts += 1.5;
-    else if (bestCombo >= 3) pts += 0.5;
-
-    if (pts >= 3.5) return 3;
-    if (pts >= 1.5) return 2;
-    return 1;
-  }
-
   function completeCurrentLevel() {
     const cfg = LEVELS[game.currentLevelIndex];
-    const accuracy = game.throwsUsed > 0
-      ? Math.round((game.successfulHits / game.throwsUsed) * 100)
-      : 100;
+    const accuracy = computeAccuracy(game.successfulHits, game.throwsUsed, 100);
     const stars = calculateStars(accuracy, game.timeLeft, cfg.timeLimit, game.bestCombo);
 
     // Time remaining bonus to score
@@ -1844,9 +1745,7 @@
 
   function triggerGameOver(reason) {
     const cfg = LEVELS[game.currentLevelIndex];
-    const accuracy = game.throwsUsed > 0
-      ? Math.round((game.successfulHits / game.throwsUsed) * 100)
-      : 0;
+    const accuracy = computeAccuracy(game.successfulHits, game.throwsUsed, 0);
 
     dom.gameoverReason.textContent = reason;
     dom.gameoverScore.textContent = game.score.toLocaleString();
@@ -1864,14 +1763,10 @@
   // ------------------------------------------------------------------------
   function updateHUD() {
     const cfg = LEVELS[game.currentLevelIndex];
-    const accuracy = game.throwsUsed > 0
-      ? Math.round((game.successfulHits / game.throwsUsed) * 100)
-      : 100;
+    const accuracy = computeAccuracy(game.successfulHits, game.throwsUsed, 100);
     const secs = Math.max(0, Math.ceil(game.timeLeft));
     const progressPct = Math.min(100, Math.round((game.targetsHit / cfg.targetGoal) * 100));
-    const windSign = Math.abs(game.wind) < 15 ? 0 : game.wind > 0 ? 1 : -1;
-    const windStrength = Math.abs(game.wind);
-    const windTier = windSign === 0 ? 0 : windStrength > 210 ? 3 : windStrength > 110 ? 2 : 1;
+    const { sign: windSign, tier: windTier } = getWindTier(game.wind);
 
     const hudKey = `${cfg.id}|${game.score}|${secs}|${game.targetsHit}|${game.throwsRemaining}|${game.combo}|${accuracy}|${game.hazardHits}|${windSign}|${windTier}`;
     if (hudKey === game.lastHudKey) return;
