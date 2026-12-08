@@ -2517,7 +2517,7 @@
     }
   }
 
-  function drawFrisbeeDisc(x, y, r, spinAngle, showShadow = false) {
+  function drawFrisbeeDisc(x, y, r, spinAngle, showShadow = false, tiltAngle = 0) {
     ctx.save();
 
     if (showShadow) {
@@ -2528,6 +2528,10 @@
     }
 
     ctx.translate(x, y);
+    if (tiltAngle !== 0) {
+      ctx.rotate(tiltAngle);
+      ctx.scale(1, 0.88);
+    }
     ctx.rotate(spinAngle);
 
     ctx.shadowColor = '#00f0ff';
@@ -2575,19 +2579,21 @@
     const f = game.activeFrisbee;
     if (!f) return;
 
-    // Motion trail
+    // Motion trail (gold tint after wall/barrier rebound)
     if (saveData.settings.particles && f.trail.length > 1) {
+      const trailRgb = f.bounces > 0 ? '255, 212, 59' : '0, 240, 255';
       for (let i = 0; i < f.trail.length; i++) {
         const pt = f.trail[i];
         const ratio = (i + 1) / f.trail.length;
-        ctx.fillStyle = `rgba(0, 240, 255, ${ratio * 0.32})`;
+        ctx.fillStyle = `rgba(${trailRgb}, ${ratio * 0.34})`;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, f.radius * ratio * 0.72, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    drawFrisbeeDisc(f.x, f.y, f.radius, f.spin, true);
+    const tiltAngle = clamp(f.vx / 1400, -0.35, 0.35);
+    drawFrisbeeDisc(f.x, f.y, f.radius, f.spin, true, tiltAngle);
   }
 
   function renderParticlesAndPopups() {
