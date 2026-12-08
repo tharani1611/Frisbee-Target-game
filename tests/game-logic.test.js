@@ -50,3 +50,39 @@ test('calculateStars returns 1, 2, or 3 stars based on performance thresholds', 
   assert.equal(GameLogic.calculateStars(70, 12, 60, 3), 2);
   assert.equal(GameLogic.calculateStars(50, 2, 60, 1), 1);
 });
+
+test('stepVelocity applies wind, gravity, and exponential air drag', () => {
+  const next = GameLogic.stepVelocity(0, -800, 200, 255, 0.14, 0.1);
+  assert.ok(next.vx > 19 && next.vx < 20);
+  assert.ok(next.vy > -800 && next.vy < -750);
+});
+
+test('getWindTier classifies deadzone and directional strength tiers', () => {
+  assert.deepEqual(GameLogic.getWindTier(10), { sign: 0, tier: 0 });
+  assert.deepEqual(GameLogic.getWindTier(50), { sign: 1, tier: 1 });
+  assert.deepEqual(GameLogic.getWindTier(-150), { sign: -1, tier: 2 });
+  assert.deepEqual(GameLogic.getWindTier(240), { sign: 1, tier: 3 });
+});
+
+test('isAngleInShieldArc detects both opposing rotating shield arcs', () => {
+  assert.equal(GameLogic.isAngleInShieldArc(0.2, 0, 0.66), true);
+  assert.equal(GameLogic.isAngleInShieldArc(Math.PI - 0.1, 0, 0.66), true);
+  assert.equal(GameLogic.isAngleInShieldArc(Math.PI * 0.5, 0, 0.66), false);
+});
+
+test('mergeSaveData sanitizes malformed values and preserves defaults', () => {
+  const sanitized = GameLogic.mergeSaveData({
+    unlockedLevel: 99,
+    levels: { 1: { completed: true, stars: 10, bestScore: -5, bestAccuracy: 150 } },
+    settings: { sound: false, volume: 2.5 }
+  });
+  assert.equal(sanitized.unlockedLevel, 5);
+  assert.equal(sanitized.levels[1].completed, true);
+  assert.equal(sanitized.levels[1].stars, 3);
+  assert.equal(sanitized.levels[1].bestScore, 0);
+  assert.equal(sanitized.levels[1].bestAccuracy, 100);
+  assert.equal(sanitized.settings.sound, false);
+  assert.equal(sanitized.settings.music, true);
+  assert.equal(sanitized.settings.screenShake, true);
+  assert.equal(sanitized.settings.volume, 1);
+});
