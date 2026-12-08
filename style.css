@@ -365,6 +365,15 @@ body {
   background: rgba(48, 12, 24, 0.78);
 }
 
+.hud-stat-pill.low-throws {
+  border-color: rgba(255, 71, 87, 0.7);
+  background: rgba(65, 12, 24, 0.85);
+}
+
+.hud-stat-pill.low-throws .stat-v {
+  color: #ff8b96;
+}
+
 .req-tag {
   font-size: 9px;
   font-weight: 800;

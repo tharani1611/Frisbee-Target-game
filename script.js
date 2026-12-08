@@ -199,6 +199,7 @@
     hudTimerRing: document.getElementById('hud-timer-ring'),
     hudTime: document.getElementById('hud-time'),
     hudTargets: document.getElementById('hud-targets'),
+    hudThrowsPill: document.getElementById('hud-throws-pill'),
     hudThrows: document.getElementById('hud-throws'),
     hudComboPill: document.getElementById('hud-combo-pill'),
     hudCombo: document.getElementById('hud-combo'),
@@ -1805,6 +1806,10 @@
 
     dom.hudTargets.textContent = `${game.targetsHit} / ${cfg.targetGoal}`;
     dom.hudThrows.textContent = String(game.throwsRemaining);
+    dom.hudThrowsPill.classList.toggle(
+      'low-throws',
+      game.throwsRemaining <= 2 && game.targetsHit < cfg.targetGoal
+    );
     dom.hudCombo.textContent = `x${game.combo}`;
     dom.hudComboPill.classList.toggle('hot', game.combo >= 3);
 
