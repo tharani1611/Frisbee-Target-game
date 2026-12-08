@@ -158,6 +158,18 @@
   // ------------------------------------------------------------------------
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
+  let canvasDpr = 1;
+
+  function syncCanvasResolution() {
+    const nextDpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const targetW = Math.round(ARENA_W * nextDpr);
+    const targetH = Math.round(ARENA_H * nextDpr);
+    if (canvas.width !== targetW || canvas.height !== targetH || canvasDpr !== nextDpr) {
+      canvasDpr = nextDpr;
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+  }
 
   const screens = {
     LOADING: document.getElementById('screen-loading'),
@@ -2629,6 +2641,7 @@
   }
 
   function renderFrame(nowSec) {
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
     ctx.save();
     if (game.shakeTimer > 0 && game.shakeIntensity > 0) {
       const mag = game.shakeIntensity * (game.shakeTimer / Math.max(0.01, game.shakeDuration));
@@ -2690,6 +2703,8 @@
   }
 
   function init() {
+    syncCanvasResolution();
+    window.addEventListener('resize', syncCanvasResolution);
     bindUIEvents();
     syncSettingsUI();
     refreshMenuCareerStats();
