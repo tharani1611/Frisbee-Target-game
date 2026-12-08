@@ -2476,6 +2476,16 @@
         ctx.fill();
       }
       ctx.restore();
+    } else if (game.state === 'PLAYING' && game.reloadTimer > 0 && !game.activeFrisbee && game.throwsRemaining > 0) {
+      const pct = clamp(1 - game.reloadTimer / 0.2, 0, 1);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(PLAYER_X, PLAYER_Y, 44, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Stylized Athlete / Thrower
