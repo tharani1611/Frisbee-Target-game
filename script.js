@@ -906,6 +906,19 @@
     } else if (nextState === 'SETTINGS') {
       syncSettingsUI();
     }
+
+    if (nextState === 'PLAYING') {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    } else if (nextState !== 'LOADING' && screens[nextState]) {
+      const targetBtn =
+        screens[nextState].querySelector('.btn-primary') ||
+        screens[nextState].querySelector('button:not(:disabled)');
+      if (targetBtn) {
+        requestAnimationFrame(() => targetBtn.focus({ preventScroll: true }));
+      }
+    }
   }
 
   function announceStatus(message) {
