@@ -1465,3 +1465,22 @@ kbd,
     padding: 10px 20px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .disc-spinner,
+  #low-time-vignette,
+  .hud-timer-card.warning,
+  .combo-pill.hot,
+  .stars-display .star.earned,
+  .master-stars {
+    animation: none !important;
+  }
+  .overlay-screen,
+  .btn,
+  .hud-btn,
+  .hud-icon-btn,
+  .level-card,
+  .progress-fill {
+    transition: none !important;
+  }
+}
