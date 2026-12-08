@@ -1428,6 +1428,12 @@
     const totalAdded = computeHitPoints(basePts, game.combo, isPerfect);
     game.score += totalAdded;
 
+    const scoreCard = dom.hudScore && dom.hudScore.parentElement;
+    if (scoreCard) {
+      scoreCard.classList.add('pop');
+      setTimeout(() => scoreCard.classList.remove('pop'), 180);
+    }
+
     game.crowdExcitement = 1.0;
 
     // Visual hit disc feedback (ghost spinning away)
