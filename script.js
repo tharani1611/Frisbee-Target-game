@@ -1442,6 +1442,9 @@
     const pColor = getTargetPrimaryColor(target.type);
     spawnBurst(target.x, target.y, pColor, target.type === 'golden' ? 38 : 24, 340);
     spawnShockwave(target.x, target.y, pColor, target.radius * 2.2);
+    if (isPerfect) {
+      spawnShockwave(target.x, target.y, '#ffd43b', target.radius * 3.1);
+    }
 
     if (target.type === 'golden') {
       addFloatingText(target.x, target.y - 16, `GOLDEN HIT! +${totalAdded}`, '#ffd43b', 27, 1.25);
