@@ -544,6 +544,7 @@
     chargeSource: null, // 'mouse' | 'space'
     chargeHoldElapsed: 0,
     mouseDownPos: null,
+    slingshotPos: null,
     slingshotMode: false,
 
     throwAnimTimer: 0,
@@ -594,6 +595,7 @@
     game.isCharging = false;
     game.chargeSource = null;
     game.mouseDownPos = null;
+    game.slingshotPos = null;
     game.slingshotMode = false;
     activePointerId = null;
   }
@@ -693,10 +695,12 @@
       const distFromPlayer = Math.hypot(pt.x - PLAYER_X, pt.y - PLAYER_Y);
       if (pt.y > PLAYER_Y + 14 && distFromPlayer > 25) {
         game.slingshotMode = true;
+        game.slingshotPos = pt;
         game.power = clamp((distFromPlayer - 20) / 145, 0.18, 1.0);
         game.tutorialFlags.powered = true;
       } else {
         game.slingshotMode = false;
+        game.slingshotPos = null;
       }
     }
     updateAimFromPoint(pt.x, pt.y);
@@ -724,6 +728,7 @@
     game.chargeHoldElapsed = 0;
     game.mouseDownPos = pt;
     game.slingshotMode = pt.y > PLAYER_Y + 14 && Math.hypot(pt.x - PLAYER_X, pt.y - PLAYER_Y) < 160;
+    game.slingshotPos = game.slingshotMode ? pt : null;
     game.powerDir = 1;
   });
 
@@ -2454,6 +2459,22 @@
       ctx.font = '800 11px "Segoe UI", sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`PWR ${Math.round(game.power * 100)}%`, barX + 20, barY + 41);
+
+      // Slingshot pull-line when dragging below the thrower
+      if (game.isCharging && game.slingshotMode && game.slingshotPos) {
+        ctx.strokeStyle = pwrColor;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(PLAYER_X, PLAYER_Y);
+        ctx.lineTo(game.slingshotPos.x, game.slingshotPos.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = pwrColor;
+        ctx.beginPath();
+        ctx.arc(game.slingshotPos.x, game.slingshotPos.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
