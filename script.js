@@ -1839,6 +1839,8 @@
       dom.hudWind.classList.remove('hidden');
       const arrow = windSign > 0 ? '→' : '←';
       dom.hudWindArrows.textContent = arrow.repeat(windTier);
+      const dirWord = windSign > 0 ? 'right' : 'left';
+      dom.hudWind.title = `Crosswind blowing ${dirWord} (Strength ${windTier}/3)`;
     } else {
       dom.hudWind.classList.add('hidden');
     }
