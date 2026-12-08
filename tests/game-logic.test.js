@@ -86,3 +86,16 @@ test('mergeSaveData sanitizes malformed values and preserves defaults', () => {
   assert.equal(sanitized.settings.screenShake, true);
   assert.equal(sanitized.settings.volume, 1);
 });
+
+test('edge cases: zero-length segment, negative wind tier, and NaN volume fallback', () => {
+  const deg = GameLogic.pointToSegmentDist(3, 4, 0, 0, 0, 0);
+  assert.equal(deg.dist, 5);
+  assert.ok(Math.abs(deg.nx - 0.6) < 1e-9);
+  assert.ok(Math.abs(deg.ny - 0.8) < 1e-9);
+
+  assert.deepEqual(GameLogic.getWindTier(-250), { sign: -1, tier: 3 });
+
+  const fallbackSave = GameLogic.mergeSaveData({ settings: { volume: 'invalid', screenShake: false } });
+  assert.equal(fallbackSave.settings.volume, 0.85);
+  assert.equal(fallbackSave.settings.screenShake, false);
+});
