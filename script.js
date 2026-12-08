@@ -2293,6 +2293,22 @@
       ctx.arc(0, 0, t.radius * 0.25, 0, Math.PI * 2);
       ctx.fill();
 
+      if (t.type === 'golden' || t.type === 'bonus') {
+        const starR = t.radius * 0.2;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -starR);
+        ctx.lineTo(starR * 0.35, -starR * 0.35);
+        ctx.lineTo(starR, 0);
+        ctx.lineTo(starR * 0.35, starR * 0.35);
+        ctx.lineTo(0, starR);
+        ctx.lineTo(-starR * 0.35, starR * 0.35);
+        ctx.lineTo(-starR, 0);
+        ctx.lineTo(-starR * 0.35, -starR * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+
       // Type-specific visual accents
       if (t.type === 'fast') {
         const dir = t.vx >= 0 ? -1 : 1;
