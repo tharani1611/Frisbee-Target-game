@@ -1404,9 +1404,10 @@
   }
 
   function addFloatingText(x, y, text, color = '#ffffff', size = 22, life = 1.0) {
+    const marginX = Math.min(260, Math.max(120, text.length * size * 0.34));
     game.floatingTexts.push({
-      x: clamp(x, 120, ARENA_W - 120),
-      y: clamp(y, 125, ARENA_H - 90),
+      x: clamp(x, marginX, ARENA_W - marginX),
+      y: clamp(y, 132, ARENA_H - 90),
       text,
       color,
       size,
