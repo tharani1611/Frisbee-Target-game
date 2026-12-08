@@ -1,0 +1,57 @@
+/* ==========================================================================
+   FRISBEE TARGET — Pure Game Logic & Math Utilities
+   Works in both browser global scope (<script src="game-logic.js">) and Node.
+   ========================================================================== */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.GameLogic = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /** Clamps a numeric value to the inclusive [min, max] range. */
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  /** Normalizes an angle in radians to the [-PI, PI] interval. */
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  /** Computes shortest distance and unit normal from point P to segment AB. */
+  function pointToSegmentDist(px, py, ax, ay, bx, by) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abLenSq = abx * abx + aby * aby;
+    if (abLenSq === 0) {
+      const d = Math.hypot(px - ax, py - ay);
+      return {
+        dist: d,
+        nx: d > 0.0001 ? (px - ax) / d : 0,
+        ny: d > 0.0001 ? (py - ay) / d : -1,
+        cx: ax,
+        cy: ay
+      };
+    }
+    const t = clamp(((px - ax) * abx + (py - ay) * aby) / abLenSq, 0, 1);
+    const cx = ax + t * abx;
+    const cy = ay + t * aby;
+    const dx = px - cx;
+    const dy = py - cy;
+    const dist = Math.hypot(dx, dy);
+    const nx = dist > 0.0001 ? dx / dist : 0;
+    const ny = dist > 0.0001 ? dy / dist : -1;
+    return { dist, nx, ny, cx, cy };
+  }
+
+  return {
+    clamp,
+    normalizeAngle,
+    pointToSegmentDist
+  };
+});
