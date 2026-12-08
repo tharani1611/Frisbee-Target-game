@@ -73,12 +73,46 @@
     return Math.abs(rel) < halfArc || Math.abs(normalizeAngle(rel - Math.PI)) < halfArc;
   }
 
+  /** Computes rounded hit accuracy percentage (returns fallback when throwsUsed is 0). */
+  function computeAccuracy(successfulHits, throwsUsed, fallback = 100) {
+    if (!throwsUsed || throwsUsed <= 0) return fallback;
+    return Math.round((successfulHits / throwsUsed) * 100);
+  }
+
+  /** Computes points earned for a single target hit including combo and bullseye bonus. */
+  function computeHitPoints(baseScore, combo, isPerfect) {
+    const multiplier = Math.min(5, Math.max(1, combo));
+    const perfectBonus = isPerfect ? 100 : 0;
+    return baseScore * multiplier + perfectBonus;
+  }
+
+  /** Calculates 1–3 star rating from accuracy, remaining time ratio, and best combo. */
+  function calculateStars(accuracy, timeLeft, timeTotal, bestCombo) {
+    let pts = 0;
+    if (accuracy >= 85) pts += 2;
+    else if (accuracy >= 65) pts += 1;
+
+    const timeRatio = timeTotal > 0 ? timeLeft / timeTotal : 0;
+    if (timeRatio >= 0.35) pts += 1.5;
+    else if (timeRatio >= 0.18) pts += 0.5;
+
+    if (bestCombo >= 5) pts += 1.5;
+    else if (bestCombo >= 3) pts += 0.5;
+
+    if (pts >= 3.5) return 3;
+    if (pts >= 1.5) return 2;
+    return 1;
+  }
+
   return {
     clamp,
     normalizeAngle,
     pointToSegmentDist,
     stepVelocity,
     getWindTier,
-    isAngleInShieldArc
+    isAngleInShieldArc,
+    computeAccuracy,
+    computeHitPoints,
+    calculateStars
   };
 });
