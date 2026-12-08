@@ -630,6 +630,25 @@
     return Math.max(min, Math.min(max, val));
   }
 
+  /** Draws a rounded rectangle path with fallback for browsers lacking ctx.roundRect. */
+  function drawRoundedRect(targetCtx, x, y, w, h, r) {
+    if (typeof targetCtx.roundRect === 'function') {
+      targetCtx.roundRect(x, y, w, h, r);
+      return;
+    }
+    const radius = Math.min(r, w * 0.5, h * 0.5);
+    targetCtx.moveTo(x + radius, y);
+    targetCtx.lineTo(x + w - radius, y);
+    targetCtx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    targetCtx.lineTo(x + w, y + h - radius);
+    targetCtx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    targetCtx.lineTo(x + radius, y + h);
+    targetCtx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    targetCtx.lineTo(x, y + radius);
+    targetCtx.quadraticCurveTo(x, y, x + radius, y);
+    targetCtx.closePath();
+  }
+
   function updateAimFromPoint(px, py) {
     if (game.slingshotMode || py > PLAYER_Y + 14) {
       const dx = PLAYER_X - px;
@@ -2450,14 +2469,14 @@
       ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(barX, barY, barW, barH, 7);
+      drawRoundedRect(ctx, barX, barY, barW, barH, 7);
       ctx.fill();
       ctx.stroke();
 
       const fillH = (barH - 4) * game.power;
       ctx.fillStyle = pwrColor;
       ctx.beginPath();
-      ctx.roundRect(barX + 2, barY + barH - 2 - fillH, barW - 4, fillH, 5);
+      drawRoundedRect(ctx, barX + 2, barY + barH - 2 - fillH, barW - 4, fillH, 5);
       ctx.fill();
 
       ctx.fillStyle = '#e6f2ff';
@@ -2486,7 +2505,7 @@
     jerseyGrad.addColorStop(1, '#0052cc');
     ctx.fillStyle = jerseyGrad;
     ctx.beginPath();
-    ctx.roundRect(-14, -18, 28, 34, 9);
+    drawRoundedRect(ctx, -14, -18, 28, 34, 9);
     ctx.fill();
 
     // Jersey number stripe
