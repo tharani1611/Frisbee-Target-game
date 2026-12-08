@@ -1248,6 +1248,7 @@
     game.shakeIntensity = 0;
     game.crowdExcitement = 0;
     game.lastHudKey = '';
+    audio.musicStep = 0;
 
     game.tutorialFlags = {
       aimed: false,
