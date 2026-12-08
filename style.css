@@ -990,6 +990,27 @@ kbd,
   box-shadow: 0 0 14px rgba(57, 255, 20, 0.24);
 }
 
+.volume-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.volume-slider {
+  width: 110px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.volume-readout {
+  min-width: 38px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+
 .difficulty-pill {
   padding: 5px 14px;
   border-radius: 999px;
