@@ -30,3 +30,23 @@ test('pointToSegmentDist computes perpendicular and endpoint distances', () => {
   assert.equal(end.cx, 10);
   assert.equal(end.cy, 0);
 });
+
+test('computeAccuracy handles zero throws and rounds percentages', () => {
+  assert.equal(GameLogic.computeAccuracy(0, 0, 100), 100);
+  assert.equal(GameLogic.computeAccuracy(0, 0, 0), 0);
+  assert.equal(GameLogic.computeAccuracy(3, 4), 75);
+  assert.equal(GameLogic.computeAccuracy(2, 3), 67);
+});
+
+test('computeHitPoints caps combo multiplier at x5 and adds perfect bonus', () => {
+  assert.equal(GameLogic.computeHitPoints(100, 1, false), 100);
+  assert.equal(GameLogic.computeHitPoints(100, 3, false), 300);
+  assert.equal(GameLogic.computeHitPoints(100, 8, false), 500);
+  assert.equal(GameLogic.computeHitPoints(250, 2, true), 600);
+});
+
+test('calculateStars returns 1, 2, or 3 stars based on performance thresholds', () => {
+  assert.equal(GameLogic.calculateStars(90, 30, 60, 5), 3);
+  assert.equal(GameLogic.calculateStars(70, 12, 60, 3), 2);
+  assert.equal(GameLogic.calculateStars(50, 2, 60, 1), 1);
+});
