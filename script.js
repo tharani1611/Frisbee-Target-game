@@ -826,6 +826,14 @@
     if (e.code === 'ArrowUp' || e.code === 'KeyW') game.keys.up = true;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') game.keys.down = true;
 
+    if (e.code === 'Enter' && !e.repeat && !isMenuButtonFocused) {
+      if (game.state === 'TUTORIAL_INTRO') {
+        audio.playClick();
+        beginLevelFromTutorial();
+        return;
+      }
+    }
+
     if (e.code === 'Space' && !e.repeat) {
       game.keys.space = true;
       if (game.state === 'TUTORIAL_INTRO') {
