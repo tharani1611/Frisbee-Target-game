@@ -24,9 +24,10 @@ Step onto the illuminated stadium turf and throw glowing frisbees at moving targ
   - Side-wall bank shots (up to 2 rebounds per throw).
   - Rotating armored shield arcs that deflect off-angle throws.
 - **Synthesized Web Audio & Visual Effects:**
-  - Procedural Web Audio sound effects (throws, hits, rebounds, hazard impacts, combo milestones) and toggleable ambient arena synth music.
-  - Particle bursts, shockwaves, motion trails, crowd animation, and screen shake.
-- **Persistent Career Progress:**
+  - Procedural Web Audio sound effects (throws, hits, rebounds, hazard impacts, combo milestones), toggleable ambient arena synth music, and a persisted **Master Volume** slider (`0–100%`).
+  - High-DPI (`devicePixelRatio`) Canvas rendering, particle bursts, shockwaves, bank-shot trails, crowd animation, and toggleable **Screen Shake**.
+- **Accessibility & Persistent Career Progress:**
+  - Keyboard focus management, `aria-live` status announcements, `prefers-reduced-motion` support, and auto-pause on tab switch.
   - Saves unlocked levels, star ratings (`0–15 ★`), best scores, accuracy, and settings in `localStorage`.
 - **Responsive Design:**
   - Scales cleanly in a 16:9 container across desktop, tablet, and mobile viewports with both mouse/touch pointer and keyboard support.
