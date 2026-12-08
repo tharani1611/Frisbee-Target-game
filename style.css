@@ -1077,6 +1077,17 @@ kbd,
   margin-top: 16px;
 }
 
+.pause-shortcuts {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
 .result-panel,
 .win-panel {
   text-align: center;
