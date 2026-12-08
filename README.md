@@ -66,6 +66,22 @@ Step onto the illuminated stadium turf and throw glowing frisbees at moving targ
 - `R` — Restart the current level.
 - `M` — Mute / Unmute sound effects.
 
+## Project Structure
+
+- `index.html` — Game markup, HUD, and overlay screens.
+- `style.css` — Responsive 16:9 layout, glassmorphism styling, and reduced-motion rules.
+- `game-logic.js` — Pure UMD module for math, physics steps, scoring, star ratings, and save sanitization.
+- `script.js` — Canvas rendering, Web Audio engine, pointer/keyboard input, and game loop.
+- `tests/game-logic.test.js` — Unit tests for `GameLogic` using Node's built-in test runner.
+
+## Running Unit Tests
+
+If you have Node.js installed, you can verify the pure physics, scoring, and save-data helpers locally:
+
+```bash
+node --test tests/game-logic.test.js
+```
+
 ## Future Improvements
 
 - Optional difficulty presets (Casual / Standard / Hard) alongside the current challenge tuning.
