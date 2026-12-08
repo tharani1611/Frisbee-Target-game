@@ -104,6 +104,78 @@
     return 1;
   }
 
+  /** Creates a fresh default career and settings save structure. */
+  function createDefaultSave() {
+    const levels = {};
+    for (let i = 1; i <= 5; i++) {
+      levels[i] = {
+        completed: false,
+        stars: 0,
+        bestScore: 0,
+        bestAccuracy: 0,
+        bestCombo: 0
+      };
+    }
+    return {
+      unlockedLevel: 1,
+      levels,
+      career: {
+        highestScore: 0,
+        bestAccuracy: 0,
+        bestCombo: 0,
+        totalTargetsHit: 0
+      },
+      settings: {
+        sound: true,
+        music: true,
+        particles: true,
+        screenShake: true,
+        volume: 0.85
+      }
+    };
+  }
+
+  /** Sanitizes and merges parsed save JSON into a valid save object. */
+  function mergeSaveData(parsed) {
+    const merged = createDefaultSave();
+    if (!parsed || typeof parsed !== 'object') return merged;
+
+    merged.unlockedLevel = clamp(Number(parsed.unlockedLevel) || 1, 1, 5);
+    if (parsed.levels && typeof parsed.levels === 'object') {
+      for (let i = 1; i <= 5; i++) {
+        const lvl = parsed.levels[i];
+        if (lvl && typeof lvl === 'object') {
+          merged.levels[i] = {
+            completed: Boolean(lvl.completed),
+            stars: clamp(Number(lvl.stars) || 0, 0, 3),
+            bestScore: Math.max(0, Number(lvl.bestScore) || 0),
+            bestAccuracy: clamp(Number(lvl.bestAccuracy) || 0, 0, 100),
+            bestCombo: Math.max(0, Number(lvl.bestCombo) || 0)
+          };
+        }
+      }
+    }
+    if (parsed.career && typeof parsed.career === 'object') {
+      merged.career = {
+        highestScore: Math.max(0, Number(parsed.career.highestScore) || 0),
+        bestAccuracy: clamp(Number(parsed.career.bestAccuracy) || 0, 0, 100),
+        bestCombo: Math.max(0, Number(parsed.career.bestCombo) || 0),
+        totalTargetsHit: Math.max(0, Number(parsed.career.totalTargetsHit) || 0)
+      };
+    }
+    if (parsed.settings && typeof parsed.settings === 'object') {
+      const rawVol = Number(parsed.settings.volume);
+      merged.settings = {
+        sound: parsed.settings.sound !== false,
+        music: parsed.settings.music !== false,
+        particles: parsed.settings.particles !== false,
+        screenShake: parsed.settings.screenShake !== false,
+        volume: Number.isFinite(rawVol) ? clamp(rawVol, 0, 1) : 0.85
+      };
+    }
+    return merged;
+  }
+
   return {
     clamp,
     normalizeAngle,
@@ -113,6 +185,8 @@
     isAngleInShieldArc,
     computeAccuracy,
     computeHitPoints,
-    calculateStars
+    calculateStars,
+    createDefaultSave,
+    mergeSaveData
   };
 });
