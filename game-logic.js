@@ -49,9 +49,36 @@
     return { dist, nx, ny, cx, cy };
   }
 
+  /** Advances frisbee velocity by dt under wind, gravity, and exponential air drag. */
+  function stepVelocity(vx, vy, wind, gravity, airDrag, dt) {
+    const dragFactor = Math.exp(-airDrag * dt);
+    return {
+      vx: (vx + wind * dt) * dragFactor,
+      vy: (vy + gravity * dt) * dragFactor
+    };
+  }
+
+  /** Classifies wind magnitude into sign (-1, 0, 1) and arrow tier (0..3). */
+  function getWindTier(wind) {
+    const absWind = Math.abs(wind);
+    if (absWind < 15) return { sign: 0, tier: 0 };
+    const sign = wind > 0 ? 1 : -1;
+    const tier = absWind > 210 ? 3 : absWind > 110 ? 2 : 1;
+    return { sign, tier };
+  }
+
+  /** Checks whether a point angle relative to target rotation hits either 76-deg shield arc. */
+  function isAngleInShieldArc(pointAngle, shieldRotation, halfArc = 0.66) {
+    const rel = normalizeAngle(pointAngle - shieldRotation);
+    return Math.abs(rel) < halfArc || Math.abs(normalizeAngle(rel - Math.PI)) < halfArc;
+  }
+
   return {
     clamp,
     normalizeAngle,
-    pointToSegmentDist
+    pointToSegmentDist,
+    stepVelocity,
+    getWindTier,
+    isAngleInShieldArc
   };
 });
