@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRISBEE TARGET — Arena Sports Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app">
+    <div id="game-container">
+      <!-- Primary 2D Arena Canvas -->
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Frisbee Target Game Arena"></canvas>
+
+      <!-- Low Time Screen Pulse Vignette -->
+      <div id="low-time-vignette" class="hidden" aria-hidden="true"></div>
+
+      <!-- Gameplay HUD -->
+      <header id="hud" class="hidden" aria-label="Gameplay Heads-Up Display">
+        <div class="hud-top-row">
+          <div class="hud-group hud-left">
+            <div class="hud-level-badge">
+              <span class="hud-label">LEVEL</span>
+              <span id="hud-level" class="hud-value accent-cyan">1</span>
+              <span id="hud-level-name" class="hud-sublabel">ROOKIE THROW</span>
+            </div>
+            <div id="hud-wind" class="wind-badge hidden" title="Wind affects frisbee trajectory">
+              <span class="wind-label">WIND</span>
+              <span id="hud-wind-arrows" class="wind-arrows">→→→</span>
+            </div>
+          </div>
+
+          <div class="hud-group hud-center">
+            <div class="hud-score-card">
+              <span class="hud-label">SCORE</span>
+              <span id="hud-score" class="hud-score-value">0000</span>
+            </div>
+          </div>
+
+          <div class="hud-group hud-right">
+            <div id="hud-timer-box" class="hud-timer-card">
+              <svg class="timer-ring" viewBox="0 0 36 36" aria-hidden="true">
+                <circle class="timer-ring-bg" cx="18" cy="18" r="15"></circle>
+                <circle id="hud-timer-ring" class="timer-ring-fill" cx="18" cy="18" r="15"></circle>
+              </svg>
+              <div class="timer-text-wrap">
+                <span class="hud-label">TIME</span>
+                <span id="hud-time" class="hud-value">60</span>
+              </div>
+            </div>
+
+            <div class="hud-actions">
+              <button id="btn-hud-sound" class="hud-icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+              <button id="btn-hud-pause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
+              <button id="btn-hud-restart" class="hud-btn" type="button" title="Restart (R)">RESTART</button>
+              <button id="btn-hud-home" class="hud-btn" type="button" title="Main Menu">HOME</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-sub-row">
+          <div class="hud-stat-pill">
+            <span class="stat-k">TARGETS</span>
+            <span id="hud-targets" class="stat-v">0 / 5</span>
+          </div>
+          <div class="hud-stat-pill">
+            <span class="stat-k">THROWS</span>
+            <span id="hud-throws" class="stat-v">12</span>
+          </div>
+          <div id="hud-combo-pill" class="hud-stat-pill combo-pill">
+            <span class="stat-k">COMBO</span>
+            <span id="hud-combo" class="stat-v accent-gold">x0</span>
+          </div>
+          <div class="hud-stat-pill">
+            <span class="stat-k">ACCURACY</span>
+            <span id="hud-accuracy" class="stat-v">100%</span>
+            <span id="hud-accuracy-req" class="req-tag hidden">MIN 60%</span>
+          </div>
+          <div id="hud-hazards-pill" class="hud-stat-pill hazard-pill hidden">
+            <span class="stat-k">HAZARD STRIKES</span>
+            <span id="hud-hazards" class="stat-v accent-red">0 / 3</span>
+          </div>
+
+          <div class="hud-progress-wrap">
+            <div class="progress-header">
+              <span>TARGET PROGRESS</span>
+              <span id="hud-progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Level 1 Contextual Hint -->
+      <div id="tutorial-hint" class="tutorial-hint hidden" aria-live="polite">
+        <span id="tutorial-hint-text">Adjust your angle.</span>
+      </div>
+
+      <!-- 1. LOADING SCREEN -->
+      <section id="screen-loading" class="overlay-screen active" aria-label="Loading Screen">
+        <div class="loading-card">
+          <div class="disc-spinner" aria-hidden="true">
+            <div class="disc-inner"></div>
+          </div>
+          <h1 class="brand-title">FRISBEE TARGET</h1>
+          <p class="brand-subtitle">Aim. Throw. Score. Master Every Level.</p>
+          <div class="loading-bar-track">
+            <div id="loading-bar-fill" class="loading-bar-fill"></div>
+          </div>
+          <p class="loading-text">Loading Arena…</p>
+        </div>
+      </section>
+
+      <!-- 2. MAIN MENU SCREEN -->
+      <section id="screen-menu" class="overlay-screen hidden" aria-label="Main Menu">
+        <div class="menu-panel glass-panel">
+          <div class="sport-badge">PRO ARENA SPORTS • DIFFICULTY: HARD</div>
+          <h1 class="brand-title hero-title">FRISBEE TARGET</h1>
+          <p class="brand-subtitle">Aim. Throw. Score. Master Every Level.</p>
+
+          <nav class="menu-buttons" aria-label="Main Menu Navigation">
+            <button id="btn-play" class="btn btn-primary btn-lg" type="button">PLAY GAME</button>
+            <button id="btn-level-select" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+            <button id="btn-how-to-play" class="btn btn-secondary" type="button">HOW TO PLAY</button>
+            <button id="btn-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+          </nav>
+
+          <div class="career-strip">
+            <div class="career-item">
+              <span class="career-label">HIGH SCORE</span>
+              <span id="menu-high-score" class="career-value">0</span>
+            </div>
+            <div class="career-item">
+              <span class="career-label">BEST ACCURACY</span>
+              <span id="menu-best-accuracy" class="career-value">0%</span>
+            </div>
+            <div class="career-item">
+              <span class="career-label">STARS</span>
+              <span id="menu-total-stars" class="career-value">0 / 15 ★</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. LEVEL SELECT SCREEN -->
+      <section id="screen-level-select" class="overlay-screen hidden" aria-label="Level Select">
+        <div class="wide-panel glass-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">LEVEL SELECT</h2>
+              <p class="panel-desc">Conquer each arena stage to unlock the next challenge.</p>
+            </div>
+            <button id="btn-levels-back" class="btn btn-ghost" type="button">← MAIN MENU</button>
+          </div>
+          <div id="level-cards-grid" class="level-grid"></div>
+        </div>
+      </section>
+
+      <!-- 4. HOW TO PLAY SCREEN -->
+      <section id="screen-how-to-play" class="overlay-screen hidden" aria-label="How To Play">
+        <div class="wide-panel glass-panel how-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">HOW TO PLAY</h2>
+              <p class="panel-desc">Master wind, prediction, timing, and precision throws.</p>
+            </div>
+            <button id="btn-how-back" class="btn btn-ghost" type="button">← MAIN MENU</button>
+          </div>
+
+          <div class="how-grid">
+            <div class="info-card">
+              <h3>KEYBOARD CONTROLS</h3>
+              <ul class="controls-list">
+                <li><kbd>←</kbd> / <kbd>→</kbd><span>Aim throw angle left or right</span></li>
+                <li><kbd>↑</kbd> / <kbd>↓</kbd><span>Adjust throw power</span></li>
+                <li><kbd>SPACE</kbd><span>Hold to charge &amp; release to throw (or tap to fire at set power)</span></li>
+                <li><kbd>P</kbd><span>Pause / Resume game</span></li>
+                <li><kbd>R</kbd><span>Restart current level</span></li>
+              </ul>
+              <h3 class="mt-sm">MOUSE CONTROLS</h3>
+              <ul class="controls-list">
+                <li><span class="mouse-pill">MOVE</span><span>Aim frisbee trajectory toward cursor</span></li>
+                <li><span class="mouse-pill">CLICK &amp; HOLD / DRAG</span><span>Charge power meter, release to throw</span></li>
+              </ul>
+            </div>
+
+            <div class="info-card">
+              <h3>TARGETS &amp; SCORING</h3>
+              <ul class="target-guide-list">
+                <li><span class="dot dot-normal"></span><div><strong>Normal Target (+100)</strong> — Steady horizontal movement.</div></li>
+                <li><span class="dot dot-fast"></span><div><strong>Fast Target (+150)</strong> — Smaller &amp; high-speed glide.</div></li>
+                <li><span class="dot dot-zigzag"></span><div><strong>Zig-Zag Target (+200)</strong> — Horizontal + vertical wave motion.</div></li>
+                <li><span class="dot dot-rotating"></span><div><strong>Rotating Target (+225)</strong> — Spinning shield arcs; aim through open gaps!</div></li>
+                <li><span class="dot dot-bonus"></span><div><strong>Bonus Target (+250)</strong> — High-value arena target.</div></li>
+                <li><span class="dot dot-golden"></span><div><strong>Golden Target (+500)</strong> — Rare Level 5 superstar target!</div></li>
+              </ul>
+              <p class="tip-note"><strong>BULLSEYE PERFECT HIT:</strong> +100 bonus! Consecutive hits build Combos up to <strong>x5</strong> multiplier.</p>
+            </div>
+
+            <div class="info-card">
+              <h3>HAZARDS, WIND &amp; RULES</h3>
+              <ul class="rules-list">
+                <li><strong>Limited Throws &amp; Time:</strong> Complete the target objective before throws or timer reach zero.</li>
+                <li><strong>Bank Shots:</strong> Side arena walls bounce your frisbee — use angled rebounds!</li>
+                <li><strong>Moving Hazards (Lv 3–5):</strong> Deduct 100 points and reset your combo. <strong>3 hazard strikes = Game Over!</strong></li>
+                <li><strong>Wind (Lv 4–5):</strong> Watch the <code>WIND</code> arrows and curve your aim into the crosswind.</li>
+                <li><strong>Level 4 Accuracy Gate:</strong> Requires at least <strong>60% accuracy</strong> to advance.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. SETTINGS SCREEN -->
+      <section id="screen-settings" class="overlay-screen hidden" aria-label="Settings">
+        <div class="modal-panel glass-panel settings-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">SETTINGS</h2>
+              <p class="panel-desc">Customize audio, effects, and saved career progress.</p>
+            </div>
+            <button id="btn-settings-back" class="btn btn-ghost" type="button">← BACK</button>
+          </div>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Sound Effects</div>
+                <div class="setting-sub">Web Audio synthesized throws, hits &amp; chimes</div>
+              </div>
+              <button id="toggle-sound" class="toggle-btn on" type="button" aria-pressed="true">ON</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Arena Music</div>
+                <div class="setting-sub">Procedural ambient sports synth rhythm</div>
+              </div>
+              <button id="toggle-music" class="toggle-btn on" type="button" aria-pressed="true">ON</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Particles &amp; Trails</div>
+                <div class="setting-sub">Impact bursts, confetti &amp; frisbee trails</div>
+              </div>
+              <button id="toggle-particles" class="toggle-btn on" type="button" aria-pressed="true">ON</button>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Difficulty Mode</div>
+                <div class="setting-sub">Precision prediction, limited throws &amp; hazards</div>
+              </div>
+              <span class="difficulty-pill">HARD</span>
+            </div>
+          </div>
+
+          <div class="danger-zone">
+            <button id="btn-reset-progress" class="btn btn-danger" type="button">RESET PROGRESS</button>
+            <div id="reset-confirm-box" class="reset-confirm hidden">
+              <p>Reset all unlocked levels, stars, and high scores? This cannot be undone.</p>
+              <div class="confirm-actions">
+                <button id="btn-confirm-reset" class="btn btn-danger btn-sm" type="button">CONFIRM RESET</button>
+                <button id="btn-cancel-reset" class="btn btn-ghost btn-sm" type="button">CANCEL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. TUTORIAL INTRO OVERLAY (Before Level 1) -->
+      <section id="screen-tutorial-intro" class="overlay-screen hidden" aria-label="Level 1 Introduction">
+        <div class="modal-panel glass-panel tutorial-card">
+          <div class="sport-badge">LEVEL 1 • ROOKIE THROW</div>
+          <h2 class="panel-title big-title">WELCOME TO FRISBEE TARGET</h2>
+          <div class="tutorial-steps">
+            <div class="tut-step"><span class="tut-num">1</span><p>Control your throw angle.</p></div>
+            <div class="tut-step"><span class="tut-num">2</span><p>Choose the right power.</p></div>
+            <div class="tut-step"><span class="tut-num">3</span><p>Predict the movement.</p></div>
+            <div class="tut-step"><span class="tut-num">4</span><p>Hit the target before time runs out.</p></div>
+          </div>
+          <button id="btn-start-level-1" class="btn btn-primary btn-lg" type="button">START LEVEL 1</button>
+        </div>
+      </section>
+
+      <!-- 7. PAUSE SCREEN -->
+      <section id="screen-pause" class="overlay-screen hidden" aria-label="Game Paused">
+        <div class="modal-panel glass-panel compact-panel">
+          <h2 class="panel-title big-title">GAME PAUSED</h2>
+          <p id="pause-subtitle" class="panel-desc">Level 1 — Rookie Throw</p>
+          <div class="vertical-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART</button>
+            <button id="btn-pause-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. LEVEL COMPLETE SCREEN -->
+      <section id="screen-level-complete" class="overlay-screen hidden" aria-label="Level Complete">
+        <div class="modal-panel glass-panel result-panel">
+          <div class="result-badge success-badge">STAGE CLEARED</div>
+          <h2 class="panel-title big-title">LEVEL COMPLETE!</h2>
+          <p id="complete-level-label" class="panel-desc">Level 1 — Rookie Throw</p>
+
+          <div id="complete-stars" class="stars-display" aria-label="Stars Earned">
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box"><span class="sb-k">SCORE</span><span id="complete-score" class="sb-v">0</span></div>
+            <div class="stat-box"><span class="sb-k">ACCURACY</span><span id="complete-accuracy" class="sb-v">0%</span></div>
+            <div class="stat-box"><span class="sb-k">TARGETS HIT</span><span id="complete-targets" class="sb-v">0</span></div>
+            <div class="stat-box"><span class="sb-k">THROWS USED</span><span id="complete-throws" class="sb-v">0</span></div>
+            <div class="stat-box"><span class="sb-k">BEST COMBO</span><span id="complete-combo" class="sb-v">x0</span></div>
+            <div class="stat-box"><span class="sb-k">TIME REMAINING</span><span id="complete-time" class="sb-v">0s</span></div>
+          </div>
+
+          <div class="row-actions">
+            <button id="btn-next-level" class="btn btn-primary" type="button">NEXT LEVEL</button>
+            <button id="btn-complete-replay" class="btn btn-secondary" type="button">REPLAY</button>
+            <button id="btn-complete-levels" class="btn btn-ghost" type="button">LEVEL SELECT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. GAME OVER SCREEN -->
+      <section id="screen-game-over" class="overlay-screen hidden" aria-label="Game Over">
+        <div class="modal-panel glass-panel result-panel gameover-panel">
+          <div class="result-badge fail-badge">STAGE FAILED</div>
+          <h2 class="panel-title big-title danger-title">GAME OVER</h2>
+          <div id="gameover-reason" class="gameover-reason">Time expired</div>
+
+          <div class="stats-grid compact-stats">
+            <div class="stat-box"><span class="sb-k">SCORE</span><span id="gameover-score" class="sb-v">0</span></div>
+            <div class="stat-box"><span class="sb-k">TARGETS HIT</span><span id="gameover-targets" class="sb-v">0 / 5</span></div>
+            <div class="stat-box"><span class="sb-k">ACCURACY</span><span id="gameover-accuracy" class="sb-v">0%</span></div>
+            <div class="stat-box"><span class="sb-k">BEST COMBO</span><span id="gameover-combo" class="sb-v">x0</span></div>
+          </div>
+
+          <div class="row-actions">
+            <button id="btn-retry" class="btn btn-primary" type="button">TRY AGAIN</button>
+            <button id="btn-gameover-levels" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. FINAL VICTORY SCREEN -->
+      <section id="screen-win" class="overlay-screen hidden" aria-label="Frisbee Master Victory">
+        <div class="modal-panel glass-panel win-panel">
+          <div class="master-stars">⭐⭐⭐</div>
+          <div class="win-banner">YOU MASTERED THE ARENA!</div>
+          <h2 class="win-title">FRISBEE MASTER!</h2>
+          <p class="win-subtitle">“You conquered every target in the arena!”</p>
+
+          <div class="stats-grid">
+            <div class="stat-box"><span class="sb-k">TOTAL SCORE</span><span id="win-total-score" class="sb-v accent-gold">0</span></div>
+            <div class="stat-box"><span class="sb-k">BEST ACCURACY</span><span id="win-best-accuracy" class="sb-v">0%</span></div>
+            <div class="stat-box"><span class="sb-k">BEST COMBO</span><span id="win-best-combo" class="sb-v">x0</span></div>
+            <div class="stat-box"><span class="sb-k">LEVELS COMPLETED</span><span id="win-levels-completed" class="sb-v">5 / 5</span></div>
+            <div class="stat-box"><span class="sb-k">TOTAL TARGETS HIT</span><span id="win-total-targets" class="sb-v">0</span></div>
+            <div class="stat-box"><span class="sb-k">STARS EARNED</span><span id="win-stars-earned" class="sb-v accent-gold">0 / 15 ★</span></div>
+          </div>
+
+          <div class="row-actions">
+            <button id="btn-win-play-again" class="btn btn-primary" type="button">PLAY AGAIN</button>
+            <button id="btn-win-levels" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+            <button id="btn-win-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
