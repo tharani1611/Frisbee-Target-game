@@ -504,6 +504,17 @@ body {
   padding: clamp(18px, 2.4vw, 32px);
   max-height: 94%;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 240, 255, 0.4) transparent;
+}
+
+.glass-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.glass-panel::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.35);
+  border-radius: 999px;
 }
 
 .menu-panel {
