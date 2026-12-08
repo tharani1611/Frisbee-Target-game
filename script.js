@@ -584,6 +584,7 @@
     reloadTimer: 0,
     crowdExcitement: 0,
     shakeTimer: 0,
+    shakeDuration: 0.25,
     shakeIntensity: 0,
 
     activeFrisbee: null,
@@ -1118,6 +1119,8 @@
     game.reloadTimer = 0;
     game.throwAnimTimer = 0;
     game.shakeTimer = 0;
+    game.shakeDuration = 0.25;
+    game.shakeIntensity = 0;
     game.crowdExcitement = 0;
     game.lastHudKey = '';
 
@@ -1287,6 +1290,7 @@
   function triggerShake(intensity, duration = 0.2) {
     game.shakeIntensity = Math.max(game.shakeIntensity, intensity);
     game.shakeTimer = Math.max(game.shakeTimer, duration);
+    game.shakeDuration = Math.max(game.shakeDuration, game.shakeTimer);
   }
 
   function spawnConfettiBurst(amount = 110) {
@@ -1783,8 +1787,10 @@
     const secs = Math.max(0, Math.ceil(game.timeLeft));
     const progressPct = Math.min(100, Math.round((game.targetsHit / cfg.targetGoal) * 100));
     const windSign = Math.abs(game.wind) < 15 ? 0 : game.wind > 0 ? 1 : -1;
+    const windStrength = Math.abs(game.wind);
+    const windTier = windSign === 0 ? 0 : windStrength > 210 ? 3 : windStrength > 110 ? 2 : 1;
 
-    const hudKey = `${cfg.id}|${game.score}|${secs}|${game.targetsHit}|${game.throwsRemaining}|${game.combo}|${accuracy}|${game.hazardHits}|${windSign}`;
+    const hudKey = `${cfg.id}|${game.score}|${secs}|${game.targetsHit}|${game.throwsRemaining}|${game.combo}|${accuracy}|${game.hazardHits}|${windSign}|${windTier}`;
     if (hudKey === game.lastHudKey) return;
     game.lastHudKey = hudKey;
 
@@ -1822,10 +1828,8 @@
 
     if (windSign !== 0) {
       dom.hudWind.classList.remove('hidden');
-      const strength = Math.abs(game.wind);
-      const count = strength > 210 ? 3 : strength > 110 ? 2 : 1;
       const arrow = windSign > 0 ? '→' : '←';
-      dom.hudWindArrows.textContent = arrow.repeat(count);
+      dom.hudWindArrows.textContent = arrow.repeat(windTier);
     } else {
       dom.hudWind.classList.add('hidden');
     }
@@ -2649,7 +2653,7 @@
   function renderFrame(nowSec) {
     ctx.save();
     if (game.shakeTimer > 0 && game.shakeIntensity > 0) {
-      const mag = game.shakeIntensity * (game.shakeTimer / 0.25);
+      const mag = game.shakeIntensity * (game.shakeTimer / Math.max(0.01, game.shakeDuration));
       const sx = (Math.random() * 2 - 1) * mag;
       const sy = (Math.random() * 2 - 1) * mag;
       ctx.translate(sx, sy);
