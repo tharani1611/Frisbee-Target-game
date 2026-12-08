@@ -188,6 +188,7 @@
     loadingBarFill: document.getElementById('loading-bar-fill'),
     hud: document.getElementById('hud'),
     lowTimeVignette: document.getElementById('low-time-vignette'),
+    srAnnouncer: document.getElementById('sr-announcer'),
     tutorialHint: document.getElementById('tutorial-hint'),
     tutorialHintText: document.getElementById('tutorial-hint-text'),
     hudLevel: document.getElementById('hud-level'),
@@ -907,6 +908,12 @@
     }
   }
 
+  function announceStatus(message) {
+    if (dom.srAnnouncer) {
+      dom.srAnnouncer.textContent = message;
+    }
+  }
+
   function refreshMenuCareerStats() {
     let totalStars = 0;
     for (let i = 1; i <= 5; i++) {
@@ -1234,6 +1241,7 @@
       setGameState('TUTORIAL_INTRO');
     } else {
       setGameState('PLAYING');
+      announceStatus(`Level ${cfg.id}: ${cfg.name}. Hit ${cfg.targetGoal} targets.`);
     }
   }
 
@@ -1531,6 +1539,7 @@
     }
 
     updateHUD();
+    announceStatus(`Target hit! ${game.targetsHit} of ${game.targetGoal}. Score ${game.score}.`);
     evaluatePostThrowState();
   }
 
@@ -1547,6 +1556,7 @@
     game.reloadTimer = 0.12;
     audio.playMiss();
     updateHUD();
+    announceStatus(`Target hit! ${game.targetsHit} of ${game.targetGoal}. Score ${game.score}.`);
     evaluatePostThrowState();
   }
 
@@ -1790,6 +1800,7 @@
     });
 
     setGameState('LEVEL_COMPLETE');
+    announceStatus(`Level ${cfg.id} complete! Score ${game.score}, ${stars} stars earned.`);
   }
 
   function showFinalVictoryScreen() {
@@ -1831,6 +1842,7 @@
     audio.playGameOver();
     triggerShake(8, 0.25);
     setGameState('GAME_OVER');
+    announceStatus(`Game over: ${reason}. Final score ${game.score}.`);
   }
 
   // ------------------------------------------------------------------------
