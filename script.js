@@ -912,6 +912,7 @@
     } else if (nextState === 'LEVEL_SELECT') {
       renderLevelSelectCards();
     } else if (nextState === 'SETTINGS') {
+      if (dom.resetStatusMsg) dom.resetStatusMsg.classList.add('hidden');
       syncSettingsUI();
     }
 
