@@ -1031,6 +1031,19 @@ kbd,
   gap: 10px;
 }
 
+.danger-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.reset-status {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lime);
+}
+
 .reset-confirm {
   width: 100%;
   padding: 12px;

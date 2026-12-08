@@ -218,10 +218,13 @@
     levelCardsGrid: document.getElementById('level-cards-grid'),
     toggleSound: document.getElementById('toggle-sound'),
     toggleMusic: document.getElementById('toggle-music'),
+    sliderVolume: document.getElementById('slider-volume'),
+    volumeValue: document.getElementById('volume-value'),
     toggleParticles: document.getElementById('toggle-particles'),
     toggleShake: document.getElementById('toggle-shake'),
     btnResetProgress: document.getElementById('btn-reset-progress'),
     resetConfirmBox: document.getElementById('reset-confirm-box'),
+    resetStatusMsg: document.getElementById('reset-status-msg'),
 
     pauseSubtitle: document.getElementById('pause-subtitle'),
     completeLevelLabel: document.getElementById('complete-level-label'),
@@ -309,8 +312,14 @@
       return this.ctx;
     }
 
+    getMasterGain() {
+      const vol = Number(saveData.settings.volume);
+      return Number.isFinite(vol) ? clamp(vol, 0, 1) : 0.85;
+    }
+
     tone(freq, endFreq, duration, type = 'sine', volume = 0.14, delay = 0) {
-      if (!saveData.settings.sound) return;
+      const scaledVol = volume * this.getMasterGain();
+      if (!saveData.settings.sound || scaledVol <= 0.0005) return;
       const ac = this.ensureContext();
       if (!ac) return;
 
@@ -324,7 +333,7 @@
       }
 
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(volume, t + 0.015);
+      gain.gain.linearRampToValueAtTime(scaledVol, t + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
       osc.connect(gain);
@@ -334,7 +343,8 @@
     }
 
     noiseBurst(duration, filterFreq, volume = 0.12) {
-      if (!saveData.settings.sound) return;
+      const scaledVol = volume * this.getMasterGain();
+      if (!saveData.settings.sound || scaledVol <= 0.0005) return;
       const ac = this.ensureContext();
       if (!ac) return;
 
@@ -354,7 +364,7 @@
       filter.Q.value = 1.4;
 
       const gain = ac.createGain();
-      gain.gain.setValueAtTime(volume, ac.currentTime);
+      gain.gain.setValueAtTime(scaledVol, ac.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
 
       src.connect(filter);
@@ -439,7 +449,8 @@
       const padSeq = [220, 261.63, 293.66, 329.63];
 
       this.musicTimer = setInterval(() => {
-        if (!saveData.settings.music || game.state !== 'PLAYING') return;
+        const masterGain = this.getMasterGain();
+        if (!saveData.settings.music || game.state !== 'PLAYING' || masterGain <= 0.0005) return;
         const ctxAudio = this.ensureContext();
         if (!ctxAudio || ctxAudio.state !== 'running') return;
 
@@ -452,7 +463,7 @@
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(bassSeq[step], now);
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.045, now + 0.02);
+        gain.gain.linearRampToValueAtTime(0.045 * masterGain, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
         osc.connect(gain);
         gain.connect(ctxAudio.destination);
@@ -466,7 +477,7 @@
           padOsc.type = 'sine';
           padOsc.frequency.setValueAtTime(padSeq[(this.musicStep / 4) % padSeq.length], now);
           padGain.gain.setValueAtTime(0.001, now);
-          padGain.gain.linearRampToValueAtTime(0.026, now + 0.08);
+          padGain.gain.linearRampToValueAtTime(0.026 * masterGain, now + 0.08);
           padGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
           padOsc.connect(padGain);
           padGain.connect(ctxAudio.destination);
@@ -955,12 +966,15 @@
   }
 
   function syncSettingsUI() {
-    const { sound, music, particles, screenShake } = saveData.settings;
+    const { sound, music, particles, screenShake, volume } = saveData.settings;
     applyToggleBtn(dom.toggleSound, sound);
     applyToggleBtn(dom.toggleMusic, music);
     applyToggleBtn(dom.toggleParticles, particles);
     if (dom.toggleShake) applyToggleBtn(dom.toggleShake, screenShake);
-    dom.btnHudSound.textContent = sound ? '🔊' : '🔇';
+    const pct = Math.round((Number.isFinite(Number(volume)) ? clamp(Number(volume), 0, 1) : 0.85) * 100);
+    if (dom.sliderVolume) dom.sliderVolume.value = String(pct);
+    if (dom.volumeValue) dom.volumeValue.textContent = `${pct}%`;
+    dom.btnHudSound.textContent = sound && pct > 0 ? '🔊' : '🔇';
     dom.resetConfirmBox.classList.add('hidden');
   }
 
@@ -1027,6 +1041,15 @@
       audio.syncMusicState(game.state === 'PLAYING');
     });
 
+    if (dom.sliderVolume) {
+      dom.sliderVolume.addEventListener('input', (e) => {
+        const pct = clamp(Number(e.target.value) || 0, 0, 100);
+        saveData.settings.volume = pct / 100;
+        persistSaveData();
+        syncSettingsUI();
+      });
+    }
+
     dom.toggleParticles.addEventListener('click', () => {
       saveData.settings.particles = !saveData.settings.particles;
       persistSaveData();
@@ -1065,6 +1088,10 @@
       persistSaveData();
       syncSettingsUI();
       refreshMenuCareerStats();
+      if (dom.resetStatusMsg) {
+        dom.resetStatusMsg.classList.remove('hidden');
+        setTimeout(() => dom.resetStatusMsg.classList.add('hidden'), 2600);
+      }
     });
 
     document.getElementById('btn-start-level-1').addEventListener('click', () => {
