@@ -225,6 +225,7 @@
     pauseSubtitle: document.getElementById('pause-subtitle'),
     completeLevelLabel: document.getElementById('complete-level-label'),
     completeStars: document.getElementById('complete-stars'),
+    completeNewBest: document.getElementById('complete-new-best'),
     completeScore: document.getElementById('complete-score'),
     completeAccuracy: document.getElementById('complete-accuracy'),
     completeTargets: document.getElementById('complete-targets'),
@@ -1701,6 +1702,7 @@
 
     // Persist progression & records
     const rec = saveData.levels[cfg.id];
+    const isNewBest = game.score > rec.bestScore;
     rec.completed = true;
     rec.stars = Math.max(rec.stars, stars);
     rec.bestScore = Math.max(rec.bestScore, game.score);
@@ -1726,6 +1728,9 @@
     }
 
     dom.completeLevelLabel.textContent = `Level ${cfg.id} — ${cfg.name}`;
+    if (dom.completeNewBest) {
+      dom.completeNewBest.classList.toggle('hidden', !isNewBest);
+    }
     dom.completeScore.textContent = game.score.toLocaleString();
     dom.completeAccuracy.textContent = `${accuracy}%`;
     dom.completeTargets.textContent = `${game.targetsHit} / ${cfg.targetGoal}`;
