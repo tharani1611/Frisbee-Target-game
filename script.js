@@ -615,8 +615,23 @@
   };
 
   // ------------------------------------------------------------------------
-  // 7. INPUT HANDLING (KEYBOARD + MOUSE)
+  // 7. INPUT HANDLING (KEYBOARD, MOUSE & TOUCH POINTERS)
   // ------------------------------------------------------------------------
+  let activePointerId = null;
+
+  function resetInputState() {
+    game.keys.left = false;
+    game.keys.right = false;
+    game.keys.up = false;
+    game.keys.down = false;
+    game.keys.space = false;
+    game.isCharging = false;
+    game.chargeSource = null;
+    game.mouseDownPos = null;
+    game.slingshotMode = false;
+    activePointerId = null;
+  }
+
   function clientToArena(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return { x: PLAYER_X, y: PLAYER_Y - 200 };
@@ -705,8 +720,11 @@
     updateHUD();
   }
 
-  canvas.addEventListener('mousemove', (e) => {
+  canvas.addEventListener('pointermove', (e) => {
     if (game.state !== 'PLAYING') return;
+    if (game.isCharging && game.chargeSource === 'mouse' && activePointerId !== null && e.pointerId !== activePointerId) {
+      return;
+    }
     const pt = clientToArena(e.clientX, e.clientY);
 
     if (game.isCharging && game.chargeSource === 'mouse' && game.mouseDownPos) {
@@ -722,13 +740,22 @@
     updateAimFromPoint(pt.x, pt.y);
   });
 
-  canvas.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || game.state !== 'PLAYING') return;
+  canvas.addEventListener('pointerdown', (e) => {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || game.state !== 'PLAYING') return;
     audio.ensureContext();
     const pt = clientToArena(e.clientX, e.clientY);
     updateAimFromPoint(pt.x, pt.y);
 
     if (!canPrepareThrow()) return;
+
+    activePointerId = e.pointerId;
+    if (typeof canvas.setPointerCapture === 'function') {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore capture failure on synthetic or unsupported pointers
+      }
+    }
 
     game.isCharging = true;
     game.chargeSource = 'mouse';
@@ -738,16 +765,27 @@
     game.powerDir = 1;
   });
 
-  window.addEventListener('mouseup', (e) => {
-    if (e.button !== 0) return;
+  function releaseActivePointer(e, shouldFire) {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
     if (game.isCharging && game.chargeSource === 'mouse') {
-      if (game.state === 'PLAYING') {
+      if (shouldFire && game.state === 'PLAYING') {
         fireFrisbee();
       } else {
         game.isCharging = false;
         game.chargeSource = null;
+        game.slingshotMode = false;
       }
     }
+    activePointerId = null;
+  }
+
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    releaseActivePointer(e, true);
+  });
+
+  window.addEventListener('pointercancel', (e) => {
+    releaseActivePointer(e, false);
   });
 
   canvas.addEventListener('wheel', (e) => {
@@ -759,11 +797,26 @@
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+    const isGameplayKey = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code);
+    const isMenuButtonFocused = document.activeElement && document.activeElement.tagName === 'BUTTON';
+    if (isGameplayKey && (game.state === 'PLAYING' || game.state === 'TUTORIAL_INTRO' || !isMenuButtonFocused)) {
       e.preventDefault();
     }
 
     audio.ensureContext();
+
+    if (e.code === 'Escape' && !e.repeat) {
+      if (game.state === 'PLAYING') {
+        pauseGame();
+      } else if (game.state === 'PAUSED') {
+        resumeGame();
+      } else if (game.state === 'LEVEL_SELECT' || game.state === 'HOW_TO_PLAY') {
+        setGameState('MENU');
+      } else if (game.state === 'SETTINGS') {
+        setGameState(game.settingsReturnState || 'MENU');
+      }
+      return;
+    }
 
     if (e.code === 'KeyP' && !e.repeat) {
       if (game.state === 'PLAYING') {
@@ -825,6 +878,16 @@
     }
   });
 
+  window.addEventListener('blur', () => {
+    resetInputState();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game.state === 'PLAYING') {
+      pauseGame();
+    }
+  });
+
   // ------------------------------------------------------------------------
   // 8. SCREEN MANAGEMENT & UI BINDINGS
   // ------------------------------------------------------------------------
@@ -849,6 +912,7 @@
 
     if (nextState !== 'PLAYING') {
       dom.lowTimeVignette.classList.add('hidden');
+      resetInputState();
     }
 
     audio.syncMusicState(nextState === 'PLAYING');
