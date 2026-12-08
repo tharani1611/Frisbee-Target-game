@@ -994,7 +994,10 @@
     const pct = Math.round((Number.isFinite(Number(volume)) ? clamp(Number(volume), 0, 1) : 0.85) * 100);
     if (dom.sliderVolume) dom.sliderVolume.value = String(pct);
     if (dom.volumeValue) dom.volumeValue.textContent = `${pct}%`;
-    dom.btnHudSound.textContent = sound && pct > 0 ? '🔊' : '🔇';
+    const isAudible = sound && pct > 0;
+    dom.btnHudSound.textContent = isAudible ? '🔊' : '🔇';
+    dom.btnHudSound.setAttribute('aria-pressed', String(sound));
+    dom.btnHudSound.setAttribute('aria-label', isAudible ? 'Mute Sound (M)' : 'Unmute Sound (M)');
     dom.resetConfirmBox.classList.add('hidden');
   }
 
