@@ -1037,6 +1037,10 @@
     if (dom.toggleShake) {
       dom.toggleShake.addEventListener('click', () => {
         saveData.settings.screenShake = !saveData.settings.screenShake;
+        if (!saveData.settings.screenShake) {
+          game.shakeTimer = 0;
+          game.shakeIntensity = 0;
+        }
         persistSaveData();
         syncSettingsUI();
         audio.playClick();
@@ -1351,6 +1355,7 @@
   }
 
   function triggerShake(intensity, duration = 0.2) {
+    if (!saveData.settings.screenShake) return;
     game.shakeIntensity = Math.max(game.shakeIntensity, intensity);
     game.shakeTimer = Math.max(game.shakeTimer, duration);
     game.shakeDuration = Math.max(game.shakeDuration, game.shakeTimer);
