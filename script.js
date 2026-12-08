@@ -219,6 +219,7 @@
     toggleSound: document.getElementById('toggle-sound'),
     toggleMusic: document.getElementById('toggle-music'),
     toggleParticles: document.getElementById('toggle-particles'),
+    toggleShake: document.getElementById('toggle-shake'),
     btnResetProgress: document.getElementById('btn-reset-progress'),
     resetConfirmBox: document.getElementById('reset-confirm-box'),
 
@@ -954,10 +955,11 @@
   }
 
   function syncSettingsUI() {
-    const { sound, music, particles } = saveData.settings;
+    const { sound, music, particles, screenShake } = saveData.settings;
     applyToggleBtn(dom.toggleSound, sound);
     applyToggleBtn(dom.toggleMusic, music);
     applyToggleBtn(dom.toggleParticles, particles);
+    if (dom.toggleShake) applyToggleBtn(dom.toggleShake, screenShake);
     dom.btnHudSound.textContent = sound ? '🔊' : '🔇';
     dom.resetConfirmBox.classList.add('hidden');
   }
@@ -1031,6 +1033,15 @@
       syncSettingsUI();
       audio.playClick();
     });
+
+    if (dom.toggleShake) {
+      dom.toggleShake.addEventListener('click', () => {
+        saveData.settings.screenShake = !saveData.settings.screenShake;
+        persistSaveData();
+        syncSettingsUI();
+        audio.playClick();
+      });
+    }
 
     dom.btnResetProgress.addEventListener('click', () => {
       audio.playClick();
