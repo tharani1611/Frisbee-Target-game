@@ -1402,14 +1402,20 @@
     });
   }
 
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function triggerShake(intensity, duration = 0.2) {
-    if (!saveData.settings.screenShake) return;
+    if (!saveData.settings.screenShake || prefersReducedMotion()) return;
     game.shakeIntensity = Math.max(game.shakeIntensity, intensity);
     game.shakeTimer = Math.max(game.shakeTimer, duration);
     game.shakeDuration = Math.max(game.shakeDuration, game.shakeTimer);
   }
 
   function spawnConfettiBurst(amount = 110) {
+    if (prefersReducedMotion()) return;
     const palette = ['#00f0ff', '#ffd43b', '#39ff14', '#ff3cac', '#ff9f1a', '#ffffff'];
     for (let i = 0; i < amount; i++) {
       game.confetti.push({
